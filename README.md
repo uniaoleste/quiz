@@ -1,2 +1,136 @@
 # quiz
 Projeto do Quiz ULB dos Pré-Adolescentes e Adolescentes.
+
+Aplicação web para preparar as lições do trimestre. Cada lição tem número,
+título, referência geral e 10 perguntas com 4 alternativas, a resposta correta
+e a referência da resposta. O app organiza tudo em uma folha A4 e entrega um
+PDF de duas páginas: o questionário e o gabarito.
+
+Os dados se organizam assim: **trimestre** (1º a 4º, de um ano) > **tipo**
+(Adolescentes ou Pré-adolescentes) > **lição**, cada nível em uma página. Os
+dois tipos têm a mesma estrutura; mudam só o título, as cores e o logo da folha
+(`js/temas.js`).
+
+## Como funciona
+
+- **Administrador** (login com e-mail e senha): cria os trimestres, gera e
+  compartilha os vouchers.
+- **Voucher de trimestre** (`T-…`): gerencia as lições do trimestre, dos dois
+  tipos (criar, excluir, gerar vouchers), e preenche qualquer uma delas.
+- **Voucher de tipo** (`A-…` Adolescentes, `P-…` Pré-adolescentes): o mesmo,
+  mas só para as lições daquele tipo no trimestre. Quem tem o voucher do
+  trimestre (ou o administrador) pode gerar um novo.
+- **Voucher de lição** (`L-…`): preenche apenas aquela lição.
+
+Quem recebe um voucher não precisa de cadastro: basta abrir o link do convite
+(ou digitar o voucher na página inicial).
+
+Todo trimestre nasce com 13 lições de cada tipo, numeradas de 1 a 13. Dá para excluir ou
+acrescentar lições. O número é uma propriedade da lição, editável como o
+título: excluir uma lição não muda o número das outras, e uma lição nova
+recebe o maior número do seu tipo + 1.
+
+Número, título e referência geral são obrigatórios, assim como, em cada
+pergunta, o enunciado, as 4 alternativas, a resposta correta e a referência.
+
+### Encaixe na folha A4
+
+O usuário só escreve o conteúdo; o layout é decidido pelo app. A folha tem
+duas colunas (perguntas 1–5 e 6–10), com as alternativas sempre uma abaixo da
+outra, e a fonte tem tamanho fixo (`FONTE` em `js/layout.js`).
+
+A folha reproduz as planilhas originais: cabeçalho com logo, "Lição N - Xº
+Trimestre", o tipo, o título e a referência geral; campos "Nome" e "Base"; e
+as perguntas em blocos. Como numa planilha, as linhas são compartilhadas entre
+as colunas: o enunciado e cada alternativa ocupam a altura do maior dos dois
+lados. Por isso uma pergunta curta ao lado de uma longa desperdiça espaço.
+
+A cada edição (com um indicador "Verificando…" ao lado do botão "Gerar PDF",
+que fica bloqueado enquanto isso), o app verifica se o questionário cabe na
+página. Se não couber na ordem digitada, ele troca perguntas de posição para
+parear as longas com as longas, mexendo no menor número possível delas; se ainda faltar espaço, reordena as alternativas
+de alguma pergunta para alinhar as longas lado a lado.
+
+O gabarito (página 2) usa o mesmo arranjo, com a resposta certa em vermelho e
+a referência ao lado. Ele não é verificado, porque não é publicado.
+
+Se nem assim couber, o PDF fica bloqueado: o app diz quantas linhas passaram
+e destaca as perguntas mais longas, para o usuário encurtar o texto. O botão
+"Gerar PDF" só é liberado com a lição completa e cabendo na folha.
+
+## Estrutura
+
+```
+index.html            página única
+css/style.css
+js/app.js             roteador e estrutura
+js/layout.js          motor de layout da folha (o coração do projeto)
+js/render.js          fonte, logo e geração do PDF (jsPDF)
+js/temas.js           detalhes visuais de cada tipo
+assets/               logos
+js/api*.js            acesso ao Supabase ou ao modo demonstração
+js/views/             telas: entrada, admin, trimestre, lição
+supabase/schema.sql   tabelas, regras de acesso e funções do banco
+```
+
+Sem etapa de build: são arquivos estáticos servidos pelo GitHub Pages. Os dados
+ficam no [Supabase](https://supabase.com) (plano gratuito).
+
+### Fonte
+
+As planilhas usam Aptos Narrow, que é da Microsoft e não pode ser
+distribuída. O PDF usa Roboto Condensed (livre), embutida no arquivo e
+carregada do CDN jsDelivr. A mesma fonte mede e desenha o texto, então o
+encaixe calculado é o do PDF.
+
+## Modo demonstração
+
+Com `modoDemo: true` em `js/config.js`, o app funciona só no navegador
+(localStorage), sem usar o Supabase. A senha do administrador é `admin`.
+Serve para testar.
+
+Para rodar localmente, sirva a pasta por HTTP (os módulos JS não funcionam
+abrindo o arquivo direto):
+
+```
+python -m http.server 8000
+```
+
+e abra <http://localhost:8000>.
+
+## Supabase
+
+O projeto `quiz` já existe (organização União Leste Brasileira, região São
+Paulo), com o esquema de `supabase/schema.sql` aplicado e testado. A URL e a
+chave pública já estão em `js/config.js`.
+
+Para passar a usar o banco real:
+
+1. Em **Authentication > Users**, crie o usuário do administrador (e-mail e
+   senha). Em **Authentication > Sign In / Providers**, desative "Allow new
+   users to sign up".
+2. No **SQL Editor**, torne esse usuário administrador:
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'seu-email@exemplo.com';
+   ```
+3. Em `js/config.js`, mude `modoDemo` para `false`.
+
+Se precisar recriar o banco em outro projeto, execute `supabase/schema.sql`
+no SQL Editor e preencha `js/config.js` com a URL e a chave *publishable*
+(Project Settings > API).
+
+### Evitar a pausa do plano gratuito
+
+Projetos gratuitos do Supabase são pausados após 7 dias sem uso. O workflow
+`.github/workflows/keepalive.yml` faz uma chamada a cada 3 dias para evitar
+isso. Para ativá-lo, cadastre em **Settings > Secrets and variables > Actions >
+Variables** do repositório:
+
+- `SUPABASE_URL`: a Project URL
+- `SUPABASE_ANON_KEY`: a chave anon/publishable
+
+## Publicação no GitHub Pages
+
+Em **Settings > Pages**, escolha *Deploy from a branch*, branch `main`, pasta
+`/ (root)`. O site fica em `https://<organização>.github.io/quiz/`.
