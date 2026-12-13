@@ -1,7 +1,8 @@
 // Roteador (por hash) e estrutura da página.
 
 import { api, modoDemo, sessao } from './api.js';
-import { h } from './dom.js';
+import { h, perguntar } from './dom.js';
+import { tema } from './temas.js';
 import { telaEntrada, telaLogin, entrarPorLink } from './views/entrada.js';
 import { telaAdmin } from './views/admin.js';
 import { telaTrimestre, telaTipo } from './views/trimestre.js';
@@ -37,16 +38,38 @@ export async function sair() {
   ir('/');
 }
 
+// Que acesso o link dá. frase: para usar no meio de uma frase ("dá acesso …").
+export function rotuloAcesso(s, frase = false) {
+  if (s.tipo === 'trimestre') return frase ? 'a todas as lições do trimestre' : 'Link do trimestre';
+  if (s.tipo === 'tipo') {
+    const nome = tema(s.tipo_licoes).nome;
+    return frase ? `às lições de ${nome} do trimestre` : `Link de ${nome}`;
+  }
+  return frase ? 'a uma lição' : 'Link da lição';
+}
+
 export function cabecalho(ctx, extra) {
-  const quem = ctx.admin ? 'Administrador'
-    : ctx.sessao?.tipo === 'trimestre' ? 'Voucher do trimestre'
-    : ctx.sessao?.tipo === 'tipo' ? 'Voucher do tipo'
-    : ctx.sessao?.tipo === 'licao' ? 'Voucher da lição' : null;
+  let quem = null;
+  if (ctx.admin) {
+    quem = h('span', { class: 'quem' }, 'Administrador');
+  } else if (ctx.sessao) {
+    // Quem entrou por link vê o próprio nome e pode trocá-lo (fica registrado nas edições).
+    const texto = () => `${rotuloAcesso(ctx.sessao)} · ${sessao.nome() || 'sem nome'}`;
+    quem = h('button', {
+      class: 'quem quem-botao', title: 'Alterar o seu nome',
+      onclick: async () => {
+        const novo = await perguntar('Seu nome (opcional, para registrar quem editou)', sessao.nome());
+        if (novo == null) return;
+        sessao.setNome(novo);
+        quem.textContent = texto();
+      },
+    }, texto());
+  }
   return h('header', { class: 'topo' },
     h('a', { class: 'marca', href: ctx.admin ? '#/admin' : '#/' }, 'Quiz'),
     extra,
     h('div', { class: 'topo-dir' },
-      quem && h('span', { class: 'quem' }, quem),
+      quem,
       quem && h('button', { class: 'sec pequeno', onclick: sair }, 'Sair')));
 }
 
@@ -76,12 +99,13 @@ async function rotear() {
         await tela(app, ...m.slice(1));
       } catch (e) {
         console.error(e);
+        if (e.semAcesso) sessao.limpar(); // o link guardado não vale mais
         app.replaceChildren(
           h('main', { class: 'centro' },
-            h('div', { class: 'cartao' },
-              h('h2', {}, 'Não foi possível abrir esta página'),
-              h('p', { class: 'erro' }, e.message),
-              h('a', { href: '#/' }, 'Voltar ao início'))));
+            h('div', { class: 'cartao entrada' },
+              h('h2', {}, e.semAcesso ? 'Link sem acesso' : 'Não foi possível abrir esta página'),
+              h('p', { class: e.semAcesso ? '' : 'erro' }, e.message),
+              h('a', { href: '#/' }, 'Ir para o início'))));
       }
       return;
     }

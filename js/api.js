@@ -15,7 +15,17 @@ export async function api() {
 }
 
 export async function rpc(nome, params) {
-  return (await api()).rpc(nome, params);
+  try {
+    return await (await api()).rpc(nome, params);
+  } catch (e) {
+    // Quem entrou por link e perdeu o acesso: o link foi revogado ou trocado.
+    if (e.message === 'Acesso negado.' && params?.p_voucher) {
+      e.message = 'Este link não dá mais acesso: ele foi revogado ou substituído por um novo. ' +
+        'Peça o link atualizado ao departamento de MCA.';
+      e.semAcesso = true;
+    }
+    throw e;
+  }
 }
 
 // Sessão de quem entrou com voucher: { voucher, tipo, trimestre_id, licao_id }.

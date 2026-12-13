@@ -92,3 +92,52 @@ export function dataHora(iso) {
 export function linkVoucher(voucher) {
   return `${location.origin}${location.pathname}#/v/${voucher}`;
 }
+
+// Dicas de ferramenta: qualquer elemento com data-dica mostra o texto ao passar
+// o mouse (ou ao focar pelo teclado). A dica flutua sobre a página, então não é
+// cortada por tabelas com rolagem nem por cartões com overflow escondido.
+(function iniciarDicas() {
+  let caixa = null, alvo = null, timer = null;
+
+  function esconder() {
+    clearTimeout(timer);
+    alvo = null;
+    if (caixa) caixa.hidden = true;
+  }
+
+  function mostrar(el) {
+    if (!caixa) {
+      caixa = document.createElement('div');
+      caixa.className = 'dica';
+      caixa.setAttribute('role', 'tooltip');
+      caixa.id = 'dica-flutuante';
+      document.body.append(caixa);
+    }
+    caixa.textContent = el.dataset.dica;
+    caixa.hidden = false;
+    const r = el.getBoundingClientRect(), c = caixa.getBoundingClientRect(), m = 8;
+    let top = r.top - c.height - 8;
+    if (top < m) top = r.bottom + 8; // sem espaço acima: mostra abaixo
+    const left = Math.min(Math.max(r.left + r.width / 2 - c.width / 2, m), innerWidth - c.width - m);
+    caixa.style.top = `${top}px`;
+    caixa.style.left = `${left}px`;
+  }
+
+  function entrar(e, atraso) {
+    const el = e.target.closest?.('[data-dica]');
+    if (!el || el === alvo) return;
+    esconder();
+    alvo = el;
+    timer = setTimeout(() => alvo === el && el.isConnected && mostrar(el), atraso);
+  }
+
+  document.addEventListener('mouseover', e => entrar(e, 350));
+  document.addEventListener('mouseout', e => {
+    if (alvo && !alvo.contains(e.relatedTarget)) esconder();
+  });
+  document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) entrar(e, 0); });
+  document.addEventListener('focusout', esconder);
+  document.addEventListener('click', esconder, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') esconder(); });
+  addEventListener('scroll', esconder, true);
+})();

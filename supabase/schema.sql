@@ -7,6 +7,9 @@
 -- Hierarquia: trimestre > tipo (adolescentes / pré-adolescentes) > lição.
 -- Todo trimestre tem os dois tipos; o tipo é uma propriedade da lição.
 --
+-- O acesso é compartilhado só por link (#/v/CÓDIGO); o código do link é
+-- chamado de "voucher" no banco.
+--
 -- Modelo de acesso:
 --   * As tabelas ficam fechadas (RLS ligado, sem políticas, sem permissões).
 --   * Todo acesso passa pelas funções abaixo (RPC), que conferem quem chama:
@@ -29,7 +32,7 @@ create table if not exists public.trimestres (
   id         uuid primary key default gen_random_uuid(),
   numero     int  not null check (numero between 1 and 4),
   ano        int  not null check (ano between 2000 and 2100),
-  voucher    text not null unique,
+  voucher    text unique,  -- null: link revogado
   criado_em  timestamptz not null default now(),
   unique (numero, ano)
 );
@@ -38,7 +41,7 @@ create table if not exists public.trimestres (
 create table if not exists public.trimestre_tipos (
   trimestre_id  uuid not null references public.trimestres (id) on delete cascade,
   tipo          text not null check (tipo in ('adolescentes', 'pre_adolescentes')),
-  voucher       text not null unique,
+  voucher       text unique,  -- null: link revogado
   primary key (trimestre_id, tipo)
 );
 
@@ -49,7 +52,7 @@ create table if not exists public.licoes (
   numero          int  not null,
   titulo          text not null default '',
   conteudo        jsonb not null default '{}'::jsonb,
-  voucher         text not null unique,
+  voucher         text unique,  -- null: link revogado
   versao          int  not null default 0,
   atualizado_em   timestamptz not null default now(),
   atualizado_por  text
@@ -66,6 +69,11 @@ create table if not exists public.licao_historico (
   salvo_por  text
 );
 create index if not exists licao_historico_licao_idx on public.licao_historico (licao_id, id desc);
+
+-- Links revogados ficam sem código (bancos criados antes disso).
+alter table public.trimestres      alter column voucher drop not null;
+alter table public.trimestre_tipos alter column voucher drop not null;
+alter table public.licoes          alter column voucher drop not null;
 
 alter table public.admins          enable row level security;
 alter table public.trimestres      enable row level security;
@@ -162,9 +170,9 @@ returns text language sql immutable set search_path = '' as $$
   select left(
     coalesce(nullif(trim(p_autor), '') || ' · ', '') ||
     case p_papel when 'admin' then 'administrador'
-                 when 'trimestre' then 'voucher do trimestre'
-                 when 'tipo' then 'voucher do tipo'
-                 else 'voucher da lição' end,
+                 when 'trimestre' then 'link do trimestre'
+                 when 'tipo' then 'link do tipo'
+                 else 'link da lição' end,
     120)
 $$;
 
@@ -214,7 +222,7 @@ begin
     end if;
   end if;
   perform pg_sleep(0.5); -- atrasa tentativas de adivinhação
-  raise exception 'Voucher inválido.';
+  raise exception 'Link inválido.';
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -339,7 +347,7 @@ begin
     ), '[]'::json));
 end $$;
 
--- Novo voucher de um tipo: administrador ou voucher do trimestre.
+-- Novo link de um tipo: administrador ou link do trimestre.
 create or replace function public.novo_voucher_tipo(p_voucher text, p_trimestre_id uuid, p_tipo text)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -386,6 +394,32 @@ begin
   perform public._exigir(public._papel(p_voucher, null, p_licao_id), array['admin', 'trimestre', 'tipo']);
   update public.licoes set voucher = v where id = p_licao_id;
   return v;
+end $$;
+
+-- Revogar um link: o código some e o link deixa de funcionar, sem criar outro.
+-- "Novo link" (novo_voucher_*) volta a gerar um.
+create or replace function public.revogar_voucher_trimestre(p_id uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public._exigir(public._papel(null, null, null), array['admin']);
+  update public.trimestres set voucher = null where id = p_id;
+  if not found then raise exception 'Trimestre não encontrado.'; end if;
+end $$;
+
+create or replace function public.revogar_voucher_tipo(p_voucher text, p_trimestre_id uuid, p_tipo text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public._exigir(public._papel(p_voucher, p_trimestre_id, null, p_tipo), array['admin', 'trimestre']);
+  perform public._validar_tipo(p_tipo);
+  update public.trimestre_tipos set voucher = null where trimestre_id = p_trimestre_id and tipo = p_tipo;
+  if not found then raise exception 'Trimestre não encontrado.'; end if;
+end $$;
+
+create or replace function public.revogar_voucher_licao(p_voucher text, p_licao_id uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public._exigir(public._papel(p_voucher, null, p_licao_id), array['admin', 'trimestre', 'tipo']);
+  update public.licoes set voucher = null where id = p_licao_id;
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -491,17 +525,18 @@ grant execute on function
   public.obter_trimestre(text, uuid), public.novo_voucher_tipo(text, uuid, text),
   public.criar_licao(text, uuid, text), public.excluir_licao(text, uuid),
   public.novo_voucher_licao(text, uuid), public.obter_licao(text, uuid),
+  public.revogar_voucher_tipo(text, uuid, text), public.revogar_voucher_licao(text, uuid),
   public.salvar_licao(text, uuid, int, text, jsonb, int, text),
   public.listar_historico(text, uuid), public.obter_historico(text, uuid, bigint)
   to anon, authenticated;
 
 revoke execute on function
   public.listar_trimestres(), public.criar_trimestre(int, int), public.editar_trimestre(uuid, int, int),
-  public.excluir_trimestre(uuid), public.novo_voucher_trimestre(uuid)
+  public.excluir_trimestre(uuid), public.novo_voucher_trimestre(uuid), public.revogar_voucher_trimestre(uuid)
   from public, anon;
 grant execute on function
   public.listar_trimestres(), public.criar_trimestre(int, int), public.editar_trimestre(uuid, int, int),
-  public.excluir_trimestre(uuid), public.novo_voucher_trimestre(uuid)
+  public.excluir_trimestre(uuid), public.novo_voucher_trimestre(uuid), public.revogar_voucher_trimestre(uuid)
   to authenticated;
 
 -- -----------------------------------------------------------------------------

@@ -63,7 +63,7 @@ function validarTrimestre(numero, ano) {
 }
 
 function rotuloAutor(p, autor) {
-  const r = { admin: 'administrador', trimestre: 'voucher do trimestre', tipo: 'voucher do tipo' }[p] || 'voucher da lição';
+  const r = { admin: 'administrador', trimestre: 'link do trimestre', tipo: 'link do tipo' }[p] || 'link da lição';
   const n = String(autor || '').trim();
   return (n ? `${n} · ` : '') + r;
 }
@@ -92,7 +92,7 @@ const funcoes = {
     }
     const l = v && db.licoes.find(x => x.voucher === v);
     if (l) return { tipo: 'licao', licao_id: l.id, trimestre_id: l.trimestre_id };
-    erro('Voucher inválido.');
+    erro('Link inválido.');
   },
 
   listar_trimestres(db) {
@@ -219,6 +219,26 @@ const funcoes = {
       db.historico.push({ id: db.seq++, licao_id: l.id, versao: l.versao, titulo: l.titulo, conteudo: l.conteudo, salvo_em: agora(), salvo_por: autor });
     }
     return { versao: l.versao, atualizado_em: l.atualizado_em, atualizado_por: l.atualizado_por };
+  },
+
+  // Revogar: o link deixa de funcionar, sem criar outro.
+  revogar_voucher_trimestre(db, { p_id }) {
+    exigir(papel(db), ['admin']);
+    const t = db.trimestres.find(x => x.id === p_id) || erro('Trimestre não encontrado.');
+    t.voucher = null;
+  },
+
+  revogar_voucher_tipo(db, { p_voucher, p_trimestre_id, p_tipo }) {
+    exigir(papel(db, p_voucher, p_trimestre_id, null, p_tipo), ['admin', 'trimestre']);
+    if (!TIPOS.includes(p_tipo)) erro('Tipo inválido.');
+    const t = db.trimestres.find(x => x.id === p_trimestre_id) || erro('Trimestre não encontrado.');
+    t.vouchers_tipo[p_tipo] = null;
+  },
+
+  revogar_voucher_licao(db, { p_voucher, p_licao_id }) {
+    exigir(papel(db, p_voucher, null, p_licao_id), ['admin', 'trimestre', 'tipo']);
+    const l = db.licoes.find(x => x.id === p_licao_id) || erro('Lição não encontrada.');
+    l.voucher = null;
   },
 
   listar_historico(db, { p_voucher, p_licao_id }) {

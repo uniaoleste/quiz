@@ -350,10 +350,10 @@ export async function telaLicao(app, id) {
           statusSalvo,
           h('button', { class: 'pequeno', onclick: () => salvar() }, 'Salvar'),
           h('button', { class: 'sec pequeno', onclick: abrirHistorico }, 'Histórico'),
-          podeVoltar && h('button', {
-            class: 'sec pequeno', title: 'Copiar o convite desta lição para enviar a quem vai preencher',
+          podeVoltar && dados.voucher && h('button', {
+            class: 'sec pequeno', 'data-dica': 'Copia o convite desta lição: um texto explicando o acesso, já com o link, pronto para enviar.',
             onclick: () => copiar(`Quiz – ${rotuloTri}\nLição ${numeroAtual() ?? ''}${titulo ? `: ${titulo}` : ''}\n` +
-              `Acesse: ${linkVoucher(dados.voucher)}\nVoucher: ${dados.voucher}`, 'Convite copiado'),
+              `Acesse: ${linkVoucher(dados.voucher)}`, 'Convite copiado'),
           }, 'Convite'))),
       h('div', { class: 'cartao campos-licao' },
         h('div', { class: 'linha-num-titulo' },

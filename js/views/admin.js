@@ -2,10 +2,11 @@ import { rpc } from '../api.js';
 import { h, trocar, copiar, confirmar, dialogo, dataHora, linkVoucher, toast } from '../dom.js';
 import { ir, contexto, cabecalho } from '../app.js';
 import { rotuloTrimestre } from '../temas.js';
+import { acoesLink } from './links.js';
 
 export function conviteTrimestre(t) {
   return `Quiz – ${rotuloTrimestre(t)}\nVocê pode gerenciar e preencher as lições deste trimestre (Adolescentes e Pré-adolescentes).\n` +
-    `Acesse: ${linkVoucher(t.voucher)}\nVoucher: ${t.voucher}`;
+    `Acesse: ${linkVoucher(t.voucher)}`;
 }
 
 const anoAtual = () => new Date().getFullYear();
@@ -57,19 +58,16 @@ export async function telaAdmin(app) {
         h('a', { class: 'tri-titulo', href: `#/trimestre/${t.id}` }, rotuloTrimestre(t)),
         h('div', { class: 'meta' },
           `Adolescentes: ${t.qtd_adolescentes} lições · Pré-adolescentes: ${t.qtd_pre_adolescentes} lições · criado em ${dataHora(t.criado_em)}`),
-        h('div', { class: 'voucher-linha' },
-          h('code', {}, t.voucher),
-          h('button', { class: 'sec pequeno', onclick: () => copiar(t.voucher, 'Voucher copiado') }, 'Copiar voucher'),
-          h('button', { class: 'sec pequeno', onclick: () => copiar(conviteTrimestre(t), 'Convite copiado') }, 'Copiar convite'))),
+        acoesLink({
+          voucher: t.voucher, alvo: 'do trimestre', classe: 'pequeno', podeAlterar: true,
+          convite: () => conviteTrimestre(t),
+          gerar: () => rpc('novo_voucher_trimestre', { p_id: t.id }),
+          revogar: () => rpc('revogar_voucher_trimestre', { p_id: t.id }),
+          depois: carregar,
+        })),
       h('div', { class: 'tri-acoes' },
         h('a', { class: 'botao', href: `#/trimestre/${t.id}` }, 'Abrir'),
         h('button', { class: 'sec', onclick: () => editar(t) }, 'Editar'),
-        h('button', {
-          class: 'sec', onclick: async () => {
-            if (!await confirmar('O voucher atual deixará de funcionar. Quem o recebeu precisará do novo.', { titulo: 'Gerar novo voucher?', ok: 'Gerar' })) return;
-            await acao(() => rpc('novo_voucher_trimestre', { p_id: t.id }), 'Novo voucher gerado');
-          },
-        }, 'Novo voucher'),
         h('button', {
           class: 'perigo', onclick: async () => {
             if (!await confirmar(`O ${rotuloTrimestre(t)} e todas as suas lições (dos dois tipos) serão excluídos definitivamente. Não há como desfazer.`,

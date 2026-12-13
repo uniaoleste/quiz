@@ -13,17 +13,31 @@ dois tipos têm a mesma estrutura; mudam só o título, as cores e o logo da fol
 
 ## Como funciona
 
-- **Administrador** (login com e-mail e senha): cria os trimestres, gera e
-  compartilha os vouchers.
-- **Voucher de trimestre** (`T-…`): gerencia as lições do trimestre, dos dois
-  tipos (criar, excluir, gerar vouchers), e preenche qualquer uma delas.
-- **Voucher de tipo** (`A-…` Adolescentes, `P-…` Pré-adolescentes): o mesmo,
-  mas só para as lições daquele tipo no trimestre. Quem tem o voucher do
-  trimestre (ou o administrador) pode gerar um novo.
-- **Voucher de lição** (`L-…`): preenche apenas aquela lição.
+- **Administrador** (login com e-mail e senha): cria os trimestres e
+  compartilha os links de acesso.
+- **Link do trimestre**: gerencia as lições do trimestre, dos dois tipos
+  (criar, excluir, gerar links), e preenche qualquer uma delas.
+- **Link do tipo** (um para Adolescentes, outro para Pré-adolescentes): o
+  mesmo, mas só para as lições daquele tipo no trimestre.
+- **Link da lição**: preenche apenas aquela lição.
 
-Quem recebe um voucher não precisa de cadastro: basta abrir o link do convite
-(ou digitar o voucher na página inicial).
+O acesso é compartilhado só por link: não há código para digitar nem cadastro.
+Ao abrir o link, a pessoa pode informar o nome (opcional, para registrar quem
+editou) e entra. A página inicial só apresenta o projeto e orienta a procurar
+o link enviado pelo departamento de MCA.
+
+Para compartilhar, use **Copiar convite**: o texto já explica o acesso e traz
+o link. Cada link tem duas ações:
+
+- **Novo link**: cria outro link; o anterior deixa de funcionar.
+- **Revogar link**: só encerra o acesso (por exemplo, ao fim das edições). O
+  link aparece como "Link revogado" e, se precisar, **Gerar link** cria um novo.
+
+Quem abre um link revogado ou trocado vê um aviso para pedir o link atualizado
+ao departamento de MCA. O link de um tipo só pode ser trocado ou revogado pelo
+administrador ou por quem tem o link do trimestre; o do trimestre, só pelo
+administrador. Cada link tem um código (`T-…`, `A-…`, `P-…`, `L-…`), que no
+banco se chama "voucher"; um link revogado fica sem código.
 
 Todo trimestre nasce com 13 lições de cada tipo, numeradas de 1 a 13. Dá para excluir ou
 acrescentar lições. O número é uma propriedade da lição, editável como o
