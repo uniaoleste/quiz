@@ -54,16 +54,22 @@ export function cabecalho(ctx, extra) {
     quem = h('span', { class: 'quem' }, 'Administrador');
   } else if (ctx.sessao) {
     // Quem entrou por link vê o próprio nome e pode trocá-lo (fica registrado nas edições).
-    const texto = () => `${rotuloAcesso(ctx.sessao)} · ${sessao.nome() || 'sem nome'}`;
+    // No celular só o nome aparece (com um ícone), para caber no cabeçalho.
+    const conteudo = () => [
+      h('span', { class: 'quem-icone', 'aria-hidden': 'true' }),
+      h('span', { class: 'quem-acesso' }, `${rotuloAcesso(ctx.sessao)} ·`),
+      h('span', { class: `quem-nome ${sessao.nome() ? '' : 'sem-nome'}` }, sessao.nome() || 'sem nome'),
+    ];
     quem = h('button', {
-      class: 'quem quem-botao', title: 'Alterar o seu nome',
+      class: 'quem quem-botao', 'data-dica': 'Clique para alterar o seu nome (fica registrado nas edições).',
+      'aria-label': 'Alterar o seu nome',
       onclick: async () => {
         const novo = await perguntar('Seu nome (opcional, para registrar quem editou)', sessao.nome());
         if (novo == null) return;
         sessao.setNome(novo);
-        quem.textContent = texto();
+        quem.replaceChildren(...conteudo());
       },
-    }, texto());
+    }, conteudo());
   }
   return h('header', { class: 'topo' },
     h('a', { class: 'marca', href: ctx.admin ? '#/admin' : '#/' }, 'Quiz'),

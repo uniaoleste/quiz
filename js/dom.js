@@ -108,7 +108,7 @@ export function linkVoucher(voucher) {
   function mostrar(el) {
     if (!caixa) {
       caixa = document.createElement('div');
-      caixa.className = 'dica';
+      caixa.className = 'dica-flutuante';
       caixa.setAttribute('role', 'tooltip');
       caixa.id = 'dica-flutuante';
       document.body.append(caixa);
@@ -140,4 +140,40 @@ export function linkVoucher(voucher) {
   document.addEventListener('click', esconder, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') esconder(); });
   addEventListener('scroll', esconder, true);
+})();
+
+// Menus "⋯" (<details class="menu">): os itens flutuam sobre a página, para não
+// ficarem presos dentro de tabelas com rolagem. Abrem para baixo ou, sem espaço,
+// para cima; fecham ao clicar fora, ao escolher um item, com Esc ou ao rolar.
+(function iniciarMenus() {
+  const abertos = () => document.querySelectorAll('details.menu[open]');
+  const fechar = (exceto) => abertos().forEach(d => { if (d !== exceto) d.open = false; });
+
+  function posicionar(d) {
+    const itens = d.querySelector('.menu-itens');
+    if (!itens) return;
+    itens.classList.add('flutuante');
+    const r = d.querySelector('summary').getBoundingClientRect(), c = itens.getBoundingClientRect(), m = 8;
+    let top = r.bottom + 4;
+    if (top + c.height > innerHeight - m && r.top - c.height - 4 >= m) top = r.top - c.height - 4;
+    const left = Math.min(Math.max(r.right - c.width, m), innerWidth - c.width - m);
+    itens.style.top = `${top}px`;
+    itens.style.left = `${left}px`;
+  }
+
+  document.addEventListener('toggle', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('menu') || !d.open) return;
+    fechar(d);
+    posicionar(d);
+  }, true);
+
+  document.addEventListener('click', e => {
+    const d = e.target.closest?.('details.menu');
+    if (!d) return fechar();
+    if (e.target.closest('.menu-itens button')) d.open = false; // item escolhido
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+  addEventListener('scroll', e => { if (!e.target.closest?.('.menu-itens')) fechar(); }, true);
+  addEventListener('resize', () => fechar());
 })();
