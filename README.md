@@ -59,18 +59,25 @@ as perguntas em blocos. Como numa planilha, as linhas são compartilhadas entre
 as colunas: o enunciado e cada alternativa ocupam a altura do maior dos dois
 lados. Por isso uma pergunta curta ao lado de uma longa desperdiça espaço.
 
-A cada edição (com um indicador "Verificando…" ao lado do botão "Gerar PDF",
+A cada edição (com um indicador "Verificando…" ao lado do botão "Pré-visualizar PDF",
 que fica bloqueado enquanto isso), o app verifica se o questionário cabe na
 página. Se não couber na ordem digitada, ele troca perguntas de posição para
 parear as longas com as longas, mexendo no menor número possível delas; se ainda faltar espaço, reordena as alternativas
 de alguma pergunta para alinhar as longas lado a lado.
 
-O gabarito (página 2) usa o mesmo arranjo, com a resposta certa em vermelho e
-a referência ao lado. Ele não é verificado, porque não é publicado.
+O gabarito (a partir da página 2) usa o mesmo arranjo, com a resposta certa em
+vermelho e a referência ao lado. Ele não precisa caber numa página só: os pares
+de perguntas que não couberem seguem para uma nova página.
 
-Se nem assim couber, o PDF fica bloqueado: o app diz quantas linhas passaram
-e destaca as perguntas mais longas, para o usuário encurtar o texto. O botão
-"Gerar PDF" só é liberado com a lição completa e cabendo na folha.
+Se nem assim couber, o PDF fica bloqueado: o app diz quantas linhas passaram,
+para o usuário encurtar o texto. O botão
+"Pré-visualizar PDF" só é liberado com a lição completa e cabendo na folha.
+
+A pré-visualização mostra o próprio PDF gerado (desenhado pelo pdf.js), com as
+duas páginas, então é exatamente o que será baixado. Ela avisa quando a ordem
+das perguntas ou alternativas foi alterada para caber na folha e lembra que o
+PDF serve de comprovante de que a lição foi preenchida. Dali a pessoa baixa o
+PDF ou volta para editar.
 
 ## Estrutura
 
@@ -80,6 +87,7 @@ css/style.css
 js/app.js             roteador e estrutura
 js/layout.js          motor de layout da folha (o coração do projeto)
 js/render.js          fonte, logo e geração do PDF (jsPDF)
+js/previa.js          pré-visualização do PDF antes do download (pdf.js)
 js/temas.js           detalhes visuais de cada tipo
 assets/               logos
 js/api*.js            acesso ao Supabase ou ao modo demonstração

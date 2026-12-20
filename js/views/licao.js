@@ -5,11 +5,11 @@ import {
   QTD_QUESTOES, LETRAS, normalizarConteudo, normalizarTexto, calcularLayout, pendencias,
 } from '../layout.js';
 import { medidor, paraPDF, prepararRecursos } from '../render.js';
+import { previsualizarPDF } from '../previa.js';
 import { tema, rotuloCompleto } from '../temas.js';
 
 const ATRASO_VERIFICACAO = 200;
 const ATRASO_AUTOSAVE = 2500;
-const QTD_DESTAQUE = 3; // perguntas mais longas destacadas quando não cabe
 
 function nomeArquivo(numero, titulo) {
   const base = `Licao-${numero}-${titulo || 'sem-titulo'}`
@@ -70,7 +70,10 @@ export async function telaLicao(app, id) {
   const inputRef = h('input', { id: 'referencia', maxlength: '300', placeholder: 'Ex.: Gênesis 6–9' });
   const listaQuestoes = h('div', { class: 'questoes' });
   const barraStatus = h('div', { class: 'barra-status-info' });
-  const btnPDF = h('button', { onclick: () => gerarPDF() }, 'Gerar PDF');
+  const btnPDF = h('button', {
+    onclick: () => gerarPDF(),
+    'data-dica': 'Mostra o PDF como vai ficar, com o questionário e o gabarito. De lá você baixa ou volta para editar.',
+  }, 'Pré-visualizar PDF');
   const indicador = h('div', { class: 'verificando', role: 'status' }, h('span', { class: 'spinner' }), 'Verificando…');
   const barraInferior = h('div', { class: 'barra-status' },
     h('div', { class: 'barra-status-conteudo' }, barraStatus, indicador, btnPDF));
@@ -208,20 +211,12 @@ export async function telaLicao(app, id) {
     inputTitulo.classList.toggle('invalido', !normalizarTexto(titulo));
     inputRef.classList.toggle('invalido', !normalizarTexto(conteudo.referencia));
 
-    // Destaque das perguntas mais longas quando não cabe.
-    const longas = new Set(layout.cabe ? [] : layout.alturas
-      .map((a, i) => [a, i]).filter(x => temConteudo(conteudo.questoes[x[1]]))
-      .sort((a, b) => b[0] - a[0]).slice(0, QTD_DESTAQUE).map(x => x[1]));
-
     [...listaQuestoes.children].forEach((card, i) => {
       const q = conteudo.questoes[i];
-      const msgs = [];
-      if (longas.has(i)) msgs.push('Esta é uma das perguntas mais longas: tente encurtar o enunciado ou as alternativas.');
       const pend = pendencias(q);
-      if (pend.length && temConteudo(q)) msgs.push(`Falta: ${pend.join(', ')}.`);
-      card._aviso.hidden = !msgs.length;
-      card._aviso.textContent = msgs.join(' ');
-      card.classList.toggle('longa', longas.has(i));
+      const falta = pend.length && temConteudo(q) ? `Falta: ${pend.join(', ')}.` : '';
+      card._aviso.hidden = !falta;
+      card._aviso.textContent = falta;
     });
 
     const pct = Math.min(100, Math.round(layout.ocupacao * 100));
@@ -230,7 +225,7 @@ export async function telaLicao(app, id) {
       const n = layout.excessoLinhas;
       msg = h('span', { class: 'st-erro' },
         `Não cabe na folha: passou do limite em cerca de ${n} ${n === 1 ? 'linha' : 'linhas'}. ` +
-        `Encurte as perguntas destacadas ou escreva de forma mais objetiva.`);
+        `Encurte algumas perguntas ou alternativas, ou escreva de forma mais objetiva.`);
     } else if (incompletas.length || faltaLicao.length) {
       const partes = [...faltaLicao];
       if (incompletas.length) {
@@ -300,8 +295,16 @@ export async function telaLicao(app, id) {
     verificar();
     if (!verificacao.pronto) return;
     if (sujo) await salvar();
+    // O mesmo documento é mostrado na prévia e salvo no download.
     const { layout } = verificacao;
-    paraPDF(layout.paginas, `Lição ${numeroAtual()} – ${titulo}`).save(nomeArquivo(numeroAtual(), titulo));
+    const rotulo = `Lição ${numeroAtual()} – ${titulo}`;
+    await previsualizarPDF({
+      doc: paraPDF(layout.paginas, rotulo),
+      nome: nomeArquivo(numeroAtual(), titulo),
+      titulo: `${rotulo} · ${rotuloTri}`,
+      rotulos: layout.paginas.map((_, i) => i === 0 ? 'Questionário' : i === 1 ? 'Gabarito' : 'Gabarito (continuação)'),
+      reorganizado: layout.reorganizado,
+    });
   }
 
   // ---- histórico ----

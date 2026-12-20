@@ -16,8 +16,9 @@
 // Se nem assim couber, devolve o arranjo mais compacto e quanto passou, para
 // o usuário encurtar o texto.
 //
-// O gabarito (página 2) usa o mesmo arranjo, com a alternativa correta em
-// vermelho e a referência; ele não é verificado, porque não é publicado.
+// O gabarito (a partir da página 2) usa o mesmo arranjo, com a alternativa
+// correta em vermelho e a referência. Ele não precisa caber numa página só:
+// os pares de perguntas que não couberem seguem para uma nova página.
 //
 // Medidas em milímetros; fontes em pontos.
 
@@ -332,28 +333,80 @@ function desenharBloco(ops, med, q, ordem, numero, x, topo, hEnunciado, hLinhas,
   ops.push({ t: 'rect', x, y: topo, w2: LARGURA_BLOCO, h: y - topo, stroke: '#000000', w: LINHA_GROSSA });
 }
 
-function desenharPagina(ops, med, questoes, arranjo, topo, disponivel, gabarito, corFundo) {
-  const { margem } = PAGINA;
-  const xs = [margem, margem + LARGURA_BLOCO + ENTRE_COLUNAS];
+// Cada linha da folha é um par de perguntas lado a lado (r e r + 5).
+function linhasDoArranjo(med, arranjo) {
   const linhas = [];
-  let total = 0;
   for (let r = 0; r < POR_COLUNA; r++) {
     const a = arranjo.slots[r], b = arranjo.slots[r + POR_COLUNA];
     const oa = arranjo.ordens[a], ob = arranjo.ordens[b];
     const hEnunciado = Math.max(med[a].hEnunciado, med[b].hEnunciado);
     const hLinhas = IDENTIDADE.map(p => Math.max(med[a].hAlt[oa[p]], med[b].hAlt[ob[p]]));
-    const h = hEnunciado + hLinhas.reduce((s, x) => s + x, 0);
-    linhas.push({ a, b, oa, ob, hEnunciado, hLinhas });
-    total += h;
+    linhas.push({ r, a, b, oa, ob, hEnunciado, hLinhas, h: hEnunciado + hLinhas.reduce((s, x) => s + x, 0) });
   }
-  const sobra = disponivel - total;
+  return linhas;
+}
+
+function desenharLinha(ops, med, questoes, l, y, gabarito, corFundo) {
+  const { margem } = PAGINA;
+  const xs = [margem, margem + LARGURA_BLOCO + ENTRE_COLUNAS];
+  desenharBloco(ops, med[l.a], questoes[l.a], l.oa, l.r + 1, xs[0], y, l.hEnunciado, l.hLinhas, gabarito, corFundo);
+  desenharBloco(ops, med[l.b], questoes[l.b], l.ob, l.r + 1 + POR_COLUNA, xs[1], y, l.hEnunciado, l.hLinhas, gabarito, corFundo);
+}
+
+// Questionário: uma página, com o espaço que sobra distribuído entre as linhas.
+function desenharPagina(ops, med, questoes, arranjo, topo, disponivel, gabarito, corFundo) {
+  const linhas = linhasDoArranjo(med, arranjo);
+  const sobra = disponivel - linhas.reduce((s, l) => s + l.h, 0);
   const gap = Math.max(1.5, Math.min(GAP_BLOCO_MAX, sobra / (POR_COLUNA - 1)));
   let y = topo;
-  linhas.forEach((l, r) => {
-    desenharBloco(ops, med[l.a], questoes[l.a], l.oa, r + 1, xs[0], y, l.hEnunciado, l.hLinhas, gabarito, corFundo);
-    desenharBloco(ops, med[l.b], questoes[l.b], l.ob, r + 1 + POR_COLUNA, xs[1], y, l.hEnunciado, l.hLinhas, gabarito, corFundo);
-    y += l.hEnunciado + l.hLinhas.reduce((s, x) => s + x, 0) + gap;
-  });
+  for (const l of linhas) {
+    desenharLinha(ops, med, questoes, l, y, gabarito, corFundo);
+    y += l.h + gap;
+  }
+}
+
+// Cabeçalho simples das páginas de continuação do gabarito.
+function cabecalhoContinuacao(m, info, ops) {
+  const { largura, margem } = PAGINA;
+  const t = `Lição ${info.numero ?? ''} - ${normalizarTexto(info.titulo) || 'Título da lição'} - GABARITO (continuação)`;
+  let y = margem + 2;
+  for (const s of m.split(t, largura - 2 * margem, 11, 'bold')) {
+    y += alturaLinha(11);
+    texto(ops, s, margem, y - 0.8, 11, { st: 'bold' });
+  }
+  y += 1.5;
+  ops.push({ t: 'line', x1: margem, y1: y, x2: largura - margem, y2: y, w: LINHA_GROSSA, cor: info.tema.corTitulo });
+  return y + 4;
+}
+
+// Gabarito: mesmo arranjo do questionário. Se todas as linhas cabem numa
+// página, fica igual ao questionário; senão, as que não cabem seguem para
+// novas páginas, uma linha (par de perguntas) inteira por vez.
+function desenharGabarito(m, cab, med, questoes, arranjo, corFundo) {
+  const { altura: alturaPagina, margem } = PAGINA;
+  const limite = alturaPagina - margem;
+  const linhas = linhasDoArranjo(med, arranjo);
+  const ops = [];
+  const topo = montarCabecalho(m, cab, true, ops);
+  const total = linhas.reduce((s, l) => s + l.h, 0);
+  if (total + 1.5 * (POR_COLUNA - 1) <= limite - topo) {
+    desenharPagina(ops, med, questoes, arranjo, topo, limite - topo, true, corFundo);
+    return [ops];
+  }
+  const paginas = [ops];
+  let atual = ops, y = topo, primeiraDaPagina = true;
+  for (const l of linhas) {
+    if (!primeiraDaPagina && y + l.h > limite) {
+      atual = [];
+      paginas.push(atual);
+      y = cabecalhoContinuacao(m, cab, atual);
+      primeiraDaPagina = true;
+    }
+    desenharLinha(atual, med, questoes, l, y, true, corFundo);
+    y += l.h + GAP_BLOCO_MIN;
+    primeiraDaPagina = false;
+  }
+  return paginas;
 }
 
 // ---------------------------------------------------------------------------
@@ -378,15 +431,13 @@ export function calcularLayout(m, conteudo, info) {
   const arranjo = buscarArranjo(med1, disp1);
   desenharPagina(ops1, med1, questoes, arranjo, topo1, disp1, false, corFundo);
 
-  // Página 2: gabarito, com o mesmo arranjo (sem verificação).
-  const ops2 = [];
-  const topo2 = montarCabecalho(m, cab, true, ops2);
+  // Páginas seguintes: gabarito, com o mesmo arranjo (pode ocupar mais de uma página).
   const med2 = questoes.map(q => medirQuestao(m, q, true));
-  desenharPagina(ops2, med2, questoes, arranjo, topo2, alturaPagina - margem - topo2, true, corFundo);
+  const gabarito = desenharGabarito(m, cab, med2, questoes, arranjo, corFundo);
 
   const excessoMm = Math.max(0, arranjo.total - disp1);
   return {
-    paginas: [ops1, ops2],
+    paginas: [ops1, ...gabarito],
     cabe: arranjo.cabe,
     ocupacao: arranjo.total / disp1,
     excessoMm,
@@ -394,7 +445,5 @@ export function calcularLayout(m, conteudo, info) {
     reorganizado: arranjo.slots.some((q, s) => q !== s) || arranjo.ordens.some(o => o.some((x, i) => x !== i)),
     slots: arranjo.slots,
     ordens: arranjo.ordens,
-    // Altura de cada pergunta sozinha (para apontar as mais longas).
-    alturas: med1.map(x => x.hEnunciado + x.hAlt.reduce((s, h) => s + h, 0)),
   };
 }
