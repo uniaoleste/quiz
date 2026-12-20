@@ -167,7 +167,11 @@ label { display: block; font-weight: 600; font-size: .9rem; margin: .8rem 0 .3re
 .alternativa, .referencia-q { display: flex; align-items: center; gap: .4rem; }
 .referencia-q { margin-top: .6rem; padding-top: .6rem; border-top: 1px dashed var(--borda); }
 .alternativa input[type=radio] { width: auto; flex: none; accent-color: var(--correta); cursor: pointer; }
-.alternativa.correta input[type=text] { border-color: #eba7a7; }
+.alternativa.correta input[type=text], .alternativa.correta textarea { border-color: #eba7a7; }
+.alternativa { align-items: flex-start; }
+.alternativa .letra { margin-top: .6em; }
+.alternativa input[type=radio] { margin-top: .9em; }
+.alternativa textarea.alt-texto { min-height: 0; flex: 1; }
 .alternativa.correta .letra { color: var(--correta); }
 .resposta-q {
   flex: none; font-size: .85rem; font-weight: 700; color: var(--correta);

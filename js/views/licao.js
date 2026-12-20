@@ -136,9 +136,23 @@ export async function telaLicao(app, id) {
                 onchange: () => { q.correta = j; marcarCorreta(); marcarSujo(); },
               }),
               h('span', { class: 'letra' }, `${LETRAS[j]})`),
-              h('input', {
-                type: 'text', value: a, placeholder: `Alternativa ${LETRAS[j]}`,
-                oninput: e => { q.alternativas[j] = e.target.value; if (q.correta === j) marcarCorreta(); marcarSujo(); },
+              // Cresce com o texto (como o enunciado), mas sem quebra de linha:
+              // Enter não faz nada e quebras coladas viram espaço.
+              h('textarea', {
+                class: 'alt-texto', rows: '1', value: a, placeholder: `Alternativa ${LETRAS[j]}`,
+                onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); },
+                oninput: e => {
+                  const ta = e.target;
+                  if (/[\r\n]/.test(ta.value)) {
+                    const pos = ta.selectionStart;
+                    ta.value = ta.value.replace(/[ \t]*[\r\n]+[ \t]*/g, ' ');
+                    ta.selectionStart = ta.selectionEnd = Math.min(pos, ta.value.length);
+                  }
+                  q.alternativas[j] = ta.value;
+                  ajustarAltura(ta);
+                  if (q.correta === j) marcarCorreta();
+                  marcarSujo();
+                },
               }));
             linhasAlt.push(linha);
             return linha;
@@ -157,6 +171,16 @@ export async function telaLicao(app, id) {
     }));
     requestAnimationFrame(() => listaQuestoes.querySelectorAll('textarea').forEach(ajustarAltura));
   }
+
+  // Se a largura muda (janela redimensionada, celular girado), as caixas de
+  // texto recalculam a altura para continuar mostrando o texto todo.
+  let larguraLista = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (w === larguraLista) return;
+    larguraLista = w;
+    listaQuestoes.querySelectorAll('textarea').forEach(ajustarAltura);
+  }).observe(listaQuestoes);
 
   // O enunciado cresce com o texto, sem barra de rolagem.
   function ajustarAltura(ta) {
