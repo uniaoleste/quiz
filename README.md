@@ -76,8 +76,15 @@ para o usuário encurtar o texto. O botão
 A pré-visualização mostra o próprio PDF gerado (desenhado pelo pdf.js), com as
 duas páginas, então é exatamente o que será baixado. Ela avisa quando a ordem
 das perguntas ou alternativas foi alterada para caber na folha e lembra que o
-PDF serve de comprovante de que a lição foi preenchida. Dali a pessoa baixa o
+PDF serve de comprovante de que a lição foi preenchida. Dali a pessoa salva o
 PDF ou volta para editar.
+
+No celular, "Salvar PDF" pergunta: **Compartilhar** (abre a tela de
+compartilhamento do sistema: WhatsApp, Drive, e-mail…) ou **Apenas salvar no
+dispositivo**. Ao compartilhar, o arquivo vai direto para o app escolhido, sem
+ficar uma cópia em Downloads. Isso usa o Web Share do navegador (Chrome, Edge e
+Samsung Internet no Android; Safari no iPhone, iOS 15+). Onde não há suporte,
+e no computador, o PDF é salvo direto.
 
 ## Estrutura
 

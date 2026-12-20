@@ -328,3 +328,12 @@ dialog.previa::backdrop { background: rgba(20, 24, 33, .55); }
   .previa-corpo { padding: .75rem .5rem 1.5rem; }
   .previa-rodape button { flex: 1; }
 }
+
+/* ---- salvar ou compartilhar o PDF (celular) ---- */
+dialog.salvar-pdf { z-index: 1100; }
+.opcoes-salvar { display: grid; gap: .6rem; margin-top: .75rem; }
+.opcao-salvar {
+  display: grid; justify-items: start; gap: .15rem; text-align: left; padding: .75rem .9rem; width: 100%;
+  white-space: normal; min-width: 0; box-sizing: border-box; height: auto;
+}
+.opcao-salvar span { font-size: .85rem; font-weight: 400; opacity: .85; }
