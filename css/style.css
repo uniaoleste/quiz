@@ -317,6 +317,7 @@ dialog.previa::backdrop { background: rgba(20, 24, 33, .55); }
 .previa-pagina figcaption { font-size: .8rem; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; margin-bottom: .35rem; }
 .previa-pagina canvas { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
 .previa-carregando { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: 4rem 1rem; color: var(--suave); }
+.previa-rodape-espaco { flex: 1; }
 .previa-erro { background: #fff; border-radius: var(--raio); padding: 1rem 1.25rem; }
 .previa-erro p { margin: .25rem 0; }
 .previa-rodape {
@@ -327,6 +328,7 @@ dialog.previa::backdrop { background: rgba(20, 24, 33, .55); }
   .previa-topo, .previa-rodape { padding: .55rem .75rem; }
   .previa-corpo { padding: .75rem .5rem 1.5rem; }
   .previa-rodape button { flex: 1; }
+  .previa-rodape-espaco { display: none; }
 }
 
 /* ---- salvar ou compartilhar o PDF (celular) ---- */
@@ -337,3 +339,17 @@ dialog.salvar-pdf { z-index: 1100; }
   white-space: normal; min-width: 0; box-sizing: border-box; height: auto;
 }
 .opcao-salvar span { font-size: .85rem; font-weight: 400; opacity: .85; }
+
+/* ---- formatos do PDF (administrador) ---- */
+.previa-formatos {
+  display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+  padding: .5rem 1.25rem; background: #fff; border-bottom: 1px solid var(--borda);
+}
+.previa-formatos-rotulo { font-size: .8rem; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; margin-right: .25rem; }
+.formato {
+  background: #fff; color: var(--texto); border: 1px solid var(--borda); border-radius: 999px;
+  padding: .3em .85em; font-size: .85rem;
+}
+.formato:hover { background: #f0f2f5; }
+.formato[aria-checked="true"] { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+@media (max-width: 560px) { .previa-formatos { padding: .45rem .75rem; } }

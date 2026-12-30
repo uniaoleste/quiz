@@ -79,6 +79,13 @@ das perguntas ou alternativas foi alterada para caber na folha e lembra que o
 PDF serve de comprovante de que a lição foi preenchida. Dali a pessoa salva o
 PDF ou volta para editar.
 
+O administrador escolhe também o formato do PDF, na própria pré-visualização:
+**Completo** (questionário e gabarito), **Duas por folha** (o questionário duas
+vezes numa folha A4 deitada, cada cópia em tamanho A5), **Só perguntas** e **Só
+gabarito**. O botão **Salvar todos** salva os quatro formatos de uma vez, cada
+um num arquivo (no celular, "Compartilhar" envia os quatro juntos). Quem entra
+por link vê só o completo.
+
 No celular, "Salvar PDF" pergunta: **Compartilhar** (abre a tela de
 compartilhamento do sistema: WhatsApp, Drive, e-mail…) ou **Apenas salvar no
 dispositivo**. Ao compartilhar, o arquivo vai direto para o app escolhido, sem

@@ -4,7 +4,7 @@ import { contexto, cabecalho, definirGuarda, ir } from '../app.js';
 import {
   QTD_QUESTOES, LETRAS, normalizarConteudo, normalizarTexto, calcularLayout, pendencias,
 } from '../layout.js';
-import { medidor, paraPDF, prepararRecursos } from '../render.js';
+import { medidor, paraPDF, prepararRecursos, duasPorFolha } from '../render.js';
 import { previsualizarPDF } from '../previa.js';
 import { tema, rotuloCompleto } from '../temas.js';
 
@@ -298,13 +298,27 @@ export async function telaLicao(app, id) {
     // O mesmo documento é mostrado na prévia e salvo no download.
     const { layout } = verificacao;
     const rotulo = `Lição ${numeroAtual()} – ${titulo}`;
-    await previsualizarPDF({
-      doc: paraPDF(layout.paginas, rotulo),
-      nome: nomeArquivo(numeroAtual(), titulo),
-      titulo: `${rotulo} · ${rotuloTri}`,
-      rotulos: layout.paginas.map((_, i) => i === 0 ? 'Questionário' : i === 1 ? 'Gabarito' : 'Gabarito (continuação)'),
-      reorganizado: layout.reorganizado,
-    });
+    const nome = nomeArquivo(numeroAtual(), titulo);
+    const [questionario, ...gabarito] = layout.paginas;
+    const rotGab = i => i === 0 ? 'Gabarito' : 'Gabarito (continuação)';
+    const versoes = [{
+      rotulo: 'Completo', descricao: 'Questionário e gabarito',
+      criar: () => paraPDF(layout.paginas, rotulo), nome,
+      rotulos: ['Questionário', ...gabarito.map((_, i) => rotGab(i))],
+    }];
+    // O administrador tem também os formatos para impressão.
+    if (ctx.admin) {
+      const sufixo = s => nome.replace(/\.pdf$/, `-${s}.pdf`);
+      versoes.push(
+        { rotulo: 'Duas por folha', descricao: 'Questionário duas vezes numa folha A4 deitada',
+          criar: () => paraPDF([duasPorFolha(questionario)], `${rotulo} (duas por folha)`, { paisagem: true }),
+          nome: sufixo('duas-por-folha'), rotulos: ['Questionário, duas vezes'] },
+        { rotulo: 'Só perguntas', descricao: 'Só o questionário, sem o gabarito',
+          criar: () => paraPDF([questionario], `${rotulo} (perguntas)`), nome: sufixo('perguntas'), rotulos: ['Questionário'] },
+        { rotulo: 'Só gabarito', descricao: 'Só o gabarito',
+          criar: () => paraPDF(gabarito, `${rotulo} (gabarito)`), nome: sufixo('gabarito'), rotulos: gabarito.map((_, i) => rotGab(i)) });
+    }
+    await previsualizarPDF({ versoes, titulo: `${rotulo} · ${rotuloTri}`, reorganizado: layout.reorganizado });
   }
 
   // ---- histórico ----

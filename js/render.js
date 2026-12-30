@@ -67,9 +67,9 @@ export async function prepararRecursos(caminhoLogo) {
   return { logo: caminhoLogo ? await logoRecortado(caminhoLogo) : undefined };
 }
 
-function novoDoc() {
+function novoDoc(orientation = 'portrait') {
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation });
   for (const [estilo, b64] of Object.entries(fontes)) {
     const arq = `quiz-${estilo}.ttf`;
     doc.addFileToVFS(arq, b64);
@@ -107,11 +107,13 @@ function corRGB(hex = '#000000') {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function paraPDF(paginas, titulo) {
-  const doc = novoDoc();
+// paisagem: A4 deitado (usado em "duas por folha").
+export function paraPDF(paginas, titulo, { paisagem = false } = {}) {
+  const orientacao = paisagem ? 'landscape' : 'portrait';
+  const doc = novoDoc(orientacao);
   doc.setProperties({ title: titulo || 'Quiz' });
   paginas.forEach((ops, i) => {
-    if (i > 0) doc.addPage('a4', 'portrait');
+    if (i > 0) doc.addPage('a4', orientacao);
     for (const op of ops) {
       if (op.t === 'text') {
         doc.setFont(FONTE, op.st || 'normal');
@@ -132,6 +134,24 @@ export function paraPDF(paginas, titulo) {
     }
   });
   return doc;
+}
+
+// Copia as operações de uma página reduzidas pelo fator s e deslocadas (dx, dy).
+function escalarOps(ops, s, dx, dy) {
+  return ops.map(op => {
+    if (op.t === 'text') return { ...op, x: dx + op.x * s, y: dy + op.y * s, fs: op.fs * s };
+    if (op.t === 'line') return { ...op, x1: dx + op.x1 * s, y1: dy + op.y1 * s, x2: dx + op.x2 * s, y2: dy + op.y2 * s, w: (op.w || 0.2) * s };
+    if (op.t === 'rect') return { ...op, x: dx + op.x * s, y: dy + op.y * s, w2: op.w2 * s, h: op.h * s, w: (op.w || 0.2) * s };
+    if (op.t === 'image') return { ...op, x: dx + op.x * s, y: dy + op.y * s, w2: op.w2 * s, h: op.h * s };
+    return op;
+  });
+}
+
+// Duas cópias da página numa folha A4 deitada: cada cópia fica em A5 (metade
+// exata da A4), então nada é cortado; só reduz (fator 1/√2).
+export function duasPorFolha(ops) {
+  const s = 148.5 / 210;
+  return [...escalarOps(ops, s, 0, 0), ...escalarOps(ops, s, 148.5, 0)];
 }
 
 // Prévia em SVG, só para conferência durante o desenvolvimento.
